@@ -266,8 +266,12 @@ For pictograms, list only those Section 2 shows or names, using these words: ${O
 Reply with only this JSON in one code block:
 {"product":"","brand":"","signal":"Danger or Warning or empty","pictograms":[],"hazard":["one statement per item"],"precautionary":["one statement per item, with headings such as Prevention: or Response: as their own items"],"supplier":"name, address, phone","notes":""}`;
 $("copyPrompt").onclick=async()=>{
- try{await navigator.clipboard.writeText(PROMPT);$("aiMsg").textContent="Prompt copied."}
- catch(e){const b=$("promptBox");b.value=PROMPT;b.classList.remove("hide");b.select();$("aiMsg").textContent="Select the text in the box and copy it."}
+ const box=$("promptBox");box.value=PROMPT;box.classList.remove("hide");
+ // older method first: it works in some file previews where the clipboard API is blocked
+ box.focus();box.select();box.setSelectionRange(0,PROMPT.length);
+ let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+ if(!ok)try{await navigator.clipboard.writeText(PROMPT);ok=true}catch(e){}
+ $("aiMsg").textContent=ok?"Prompt copied. If it doesn't paste, copy it from the box.":"This browser blocked copying. The prompt is selected in the box: copy it from there.";
 };
 function readReply(text){
  const s=text.slice(text.indexOf("{"),text.lastIndexOf("}")+1);

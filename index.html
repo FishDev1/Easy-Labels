@@ -12,6 +12,10 @@ input,select,textarea,button{font:inherit;padding:7px;border:1px solid #bbb;bord
 input[type=text],textarea,select{width:100%}
 input[type=number]{width:80px}
 button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700}
+#prev{position:sticky;top:0;z-index:2;background:#fff;padding:8px 0;border-bottom:1px solid #ddd}
+#prev .box{position:relative;margin:auto;outline:1px solid #e0218a;overflow:hidden}
+#prev .lab{position:absolute;left:0;top:0;transform-origin:top left;background:#fff;color:#000;font-family:"Myriad Pro","Source Sans 3",Arial,sans-serif;line-height:1.15}
+#prev .safe{font-family:Arial,sans-serif;line-height:1.1}
 .tabs button.on{background:#1f2937;color:#fff}
 .hide{display:none!important}
 #queue div{display:flex;gap:6px;align-items:center;border-bottom:1px solid #eee;padding:4px 0}
@@ -51,6 +55,8 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
 <section id="panel">
  <div class="tabs"><button id="tRack" class="on">Rack</button><button id="tSafe">Secondary safety</button></div>
  <label for="stock">Label size</label><select id="stock"></select>
+
+ <div id="prev"></div>
 
  <form id="fRack">
   <label>Part number</label><input type="text" id="num">
@@ -174,8 +180,16 @@ function render(){
   }
  }
  $("warn").textContent=[...warns].join("\n");
- scale();drawQueue();
+ preview(draft,st);scale();drawQueue();
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("warn").textContent+="\nBrowser storage is full. Use Save to file."}
+}
+// live view of the label being typed, even before it has a name or is added
+function preview(o,st){
+ const rack=S.mode==="rack",d=rack?rackLabel(o):safeLabel(o),box=el("div","box");
+ d.style.cssText+=`;width:${st.w}in;height:${st.h}in`;box.append(d);$("prev").replaceChildren(box);
+ rack?fitRack(d):fitSafe(d,st);
+ const k=Math.min(1,$("prev").clientWidth/(st.w*96),Math.min(260,innerHeight*.38)/(st.h*96));
+ d.style.transform=`scale(${k})`;box.style.width=st.w*96*k+"px";box.style.height=st.h*96*k+"px";
 }
 function scale(){
  const k=Math.min(1,$("view").clientWidth/816);
@@ -212,6 +226,6 @@ $("load").onchange=async e=>{
   render()}catch(x){alert("That file could not be read.")}e.target.value=""};
 $("clear").onclick=()=>{if(confirm("Clear this print list?")){S[S.mode]=[];S.sel=null;render()}};
 $("print").onclick=()=>window.print();
-addEventListener("resize",scale);
+addEventListener("resize",render);
 document.fonts.ready.then(render);
 </script></body></html>

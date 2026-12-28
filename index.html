@@ -24,6 +24,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
 .pics{display:grid;grid-template-columns:1fr 1fr;gap:2px}.pics label{font-weight:400;margin:0;display:flex;gap:6px;align-items:center}
 .pics img{width:28px;height:28px}
 #aiMsg{white-space:pre-line;font-weight:600;color:#b45309}#ai{border:1px solid #bbb;border-radius:6px;padding:8px;margin-top:8px}
+.note{background:#fff7e6;border:1px solid #d99a2b;border-radius:6px;padding:8px;margin-top:8px;font-size:13px}.note ul{margin:4px 0;padding-left:18px}
 #warn{color:#b45309;font-weight:600;white-space:pre-line;margin-bottom:6px}
 .wrap{margin-bottom:12px;overflow:hidden}
 .sheet{position:relative;width:8.5in;height:11in;background:#fff;box-shadow:0 1px 6px #0003;transform-origin:top left;color:#000;font-family:"Myriad Pro","Source Sans 3",Arial,sans-serif;line-height:1.15}
@@ -91,6 +92,12 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
  </form>
 
  <form id="fSafe" class="hide">
+  <aside class="note"><b>OSHA secondary labels, 29 CFR 1910.1200(f)(6)</b> need one of these:
+   <ul>
+    <li><b>Full text:</b> product identifier, signal word, hazard statements, pictograms and precautionary statements.</li>
+    <li><b>Simple:</b> product identifier and general hazard information (words, pictures or symbols), with specific hazard information available to employees through your HazCom program, such as the SDS.</li>
+   </ul>
+   Either way, labels must be legible, in English, and prominently displayed or readily available each shift. This is a summary, not legal advice. Check the SDS and your HazCom program.</aside>
   <details id="ai"><summary><b>Draft from an SDS with Copilot</b></summary>
    <p><b>1.</b> <button type="button" id="copyPrompt">Copy prompt</button></p>
    <textarea id="promptBox" rows="4" readonly class="hide"></textarea>

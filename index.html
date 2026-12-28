@@ -63,6 +63,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
   <label>Part number</label><input type="text" id="num">
   <label>Description (start a line with * for bold)</label><textarea id="desc" rows="4"></textarea>
   <label for="angle">Angle cut</label><select id="angle"><option value="">No</option><option>Yes</option><option>One end</option><option>Both ends</option></select>
+  <label for="deg">Angle (degrees)</label><input type="number" id="deg" min="0" max="180" step="any" placeholder="45">
   <label for="punch">Punched</label><select id="punch"><option value="">No</option><option>Yes</option><option>One end</option><option>Both ends</option></select>
   <label for="note">Other details (optional)</label><input type="text" id="note">
   <label for="qty">Copies (magnets for this part)</label><input type="number" id="qty" min="1" max="500" value="1">
@@ -117,13 +118,13 @@ for(const k in STOCK)$("stock").add(new Option(STOCK[k].n,k));
 for(const k in PICS){const l=el("label"),c=el("input");c.type="checkbox";c.value=k;const i=el("img");i.src=PICS[k].src;i.alt="";l.append(c,i,PICS[k].n);$("pics").append(l)}
 
 function form(){
- if(S.mode==="rack")return{num:$("num").value.trim(),desc:$("desc").value,dwg:drawing,angle:$("angle").value,punch:$("punch").value,note:$("note").value.trim(),qty:Math.max(1,Math.min(500,parseInt($("qty").value)||1))};
+ if(S.mode==="rack")return{num:$("num").value.trim(),desc:$("desc").value,dwg:drawing,angle:$("angle").value,deg:$("deg").value,punch:$("punch").value,note:$("note").value.trim(),qty:Math.max(1,Math.min(500,parseInt($("qty").value)||1))};
  return{prod:$("prod").value.trim(),brand:$("brand").value,sig:$("sig").value,haz:$("haz").value,prec:$("prec").value,sup:$("sup").value,
   pics:[...document.querySelectorAll("#pics input:checked")].map(c=>c.value),qty:1};
 }
 const filled=o=>S.mode==="rack"?!!(o.num||o.desc):!!o.prod;
 function fillForm(o){
- if(S.mode==="rack"){$("num").value=o.num||"";$("desc").value=o.desc||"";drawing=o.dwg||"";$("dwg").value="";for(const k of["angle","punch","note"])$(k).value=o[k]||"";$("qty").value=o.qty||1}
+ if(S.mode==="rack"){$("num").value=o.num||"";$("desc").value=o.desc||"";drawing=o.dwg||"";$("dwg").value="";for(const k of["angle","deg","punch","note"])$(k).value=o[k]||"";$("qty").value=o.qty||1}
  else{for(const k of["prod","brand","sig","haz","prec","sup"])$(k).value=o[k]||"";document.querySelectorAll("#pics input").forEach(c=>c.checked=(o.pics||[]).includes(c.value))}
 }
 
@@ -134,7 +135,7 @@ function rackLabel(o){
  const t=el("div","desc");for(const line of String(o.desc||"").split("\n"))t.append(el("div","",line.replace(/^\*/,"")));
  String(o.desc||"").split("\n").forEach((l,i)=>{if(l.startsWith("*"))t.children[i].style.fontWeight="700"});
  const op=(n,v)=>v?n+(v==="Yes"?"":": "+v):"";
- const info=[op("Angle cut",o.angle),op("Punched",o.punch),o.note||""].filter(Boolean).join(" · ");
+ const info=[op("Angle cut"+(o.deg?" "+o.deg+"°":""),o.angle||(o.deg?"Yes":"")),op("Punched",o.punch),o.note||""].filter(Boolean).join(" · ");
  if(info)t.append(el("div","proc",info));
  box.append(t);d.append(box);return d;
 }

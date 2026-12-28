@@ -33,6 +33,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
 .rack .dwg img{max-width:100%;max-height:100%}
 .rack .desc{position:absolute;top:.92in;bottom:.08in;right:.08in;left:1.2in;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
 .rack .nodwg .desc{left:.08in}
+.rack .desc .proc{font-weight:700;text-transform:uppercase;border-top:1.5px solid #000;margin-top:.03in;padding-top:.02in}
 .safe{display:flex;flex-direction:column;padding:.08in .12in;font-family:Arial,sans-serif;line-height:1.1}
 .safe .top{display:flex;justify-content:space-between;gap:.1in;font-weight:700;font-size:1.5em;text-transform:uppercase}
 .safe .top small{font-weight:400;font-size:.65em;text-transform:none}
@@ -61,6 +62,10 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
  <form id="fRack">
   <label>Part number</label><input type="text" id="num">
   <label>Description (start a line with * for bold)</label><textarea id="desc" rows="4"></textarea>
+  <label for="angle">Angle cut</label><select id="angle"><option value="">No</option><option>Yes</option><option>One end</option><option>Both ends</option></select>
+  <label for="punch">Punched</label><select id="punch"><option value="">No</option><option>Yes</option><option>One end</option><option>Both ends</option></select>
+  <label for="note">Other details (optional)</label><input type="text" id="note">
+  <label for="qty">Copies (magnets for this part)</label><input type="number" id="qty" min="1" max="500" value="1">
   <label>Profile drawing (PNG, JPG or SVG)</label><input type="file" id="dwg" accept="image/*">
   <button type="button" id="noDwg">Remove drawing</button>
  </form>
@@ -112,13 +117,13 @@ for(const k in STOCK)$("stock").add(new Option(STOCK[k].n,k));
 for(const k in PICS){const l=el("label"),c=el("input");c.type="checkbox";c.value=k;const i=el("img");i.src=PICS[k].src;i.alt="";l.append(c,i,PICS[k].n);$("pics").append(l)}
 
 function form(){
- if(S.mode==="rack")return{num:$("num").value.trim(),desc:$("desc").value,dwg:drawing,qty:1};
+ if(S.mode==="rack")return{num:$("num").value.trim(),desc:$("desc").value,dwg:drawing,angle:$("angle").value,punch:$("punch").value,note:$("note").value.trim(),qty:Math.max(1,Math.min(500,parseInt($("qty").value)||1))};
  return{prod:$("prod").value.trim(),brand:$("brand").value,sig:$("sig").value,haz:$("haz").value,prec:$("prec").value,sup:$("sup").value,
   pics:[...document.querySelectorAll("#pics input:checked")].map(c=>c.value),qty:1};
 }
 const filled=o=>S.mode==="rack"?!!(o.num||o.desc):!!o.prod;
 function fillForm(o){
- if(S.mode==="rack"){$("num").value=o.num||"";$("desc").value=o.desc||"";drawing=o.dwg||"";$("dwg").value=""}
+ if(S.mode==="rack"){$("num").value=o.num||"";$("desc").value=o.desc||"";drawing=o.dwg||"";$("dwg").value="";for(const k of["angle","punch","note"])$(k).value=o[k]||"";$("qty").value=o.qty||1}
  else{for(const k of["prod","brand","sig","haz","prec","sup"])$(k).value=o[k]||"";document.querySelectorAll("#pics input").forEach(c=>c.checked=(o.pics||[]).includes(c.value))}
 }
 
@@ -128,6 +133,9 @@ function rackLabel(o){
  if(safeSrc(o.dwg)){const b=el("div","dwg"),i=el("img");i.src=o.dwg;b.append(i);box.append(b)}
  const t=el("div","desc");for(const line of String(o.desc||"").split("\n"))t.append(el("div","",line.replace(/^\*/,"")));
  String(o.desc||"").split("\n").forEach((l,i)=>{if(l.startsWith("*"))t.children[i].style.fontWeight="700"});
+ const op=(n,v)=>v?n+(v==="Yes"?"":": "+v):"";
+ const info=[op("Angle cut",o.angle),op("Punched",o.punch),o.note||""].filter(Boolean).join(" · ");
+ if(info)t.append(el("div","proc",info));
  box.append(t);d.append(box);return d;
 }
 function safeLabel(o){
@@ -162,7 +170,7 @@ function render(){
  $("stock").value=key;
  const list=S[S.mode];
  let items=list.flatMap(o=>Array(Math.max(0,Math.min(500,o.qty|0))).fill(o));
- const draft=form();if(!items.length&&filled(draft))items=[draft];
+ const draft=form();if(!items.length&&filled(draft))items=Array(draft.qty).fill(draft);
  const start=Math.min(per,Math.max(1,S.start|0))-1;$("start").value=start+1;$("start").max=per;
  const host=$("sheets");host.textContent="";const warns=new Set();
  const pages=Math.max(1,Math.ceil((start+items.length)/per));
@@ -198,9 +206,9 @@ function scale(){
 function drawQueue(){
  const q=$("queue");q.textContent="";
  S[S.mode].forEach((o,i)=>{
-  const r=el("div"),n=el("span","",(S.sel===i?"▶ ":"")+(S.mode==="rack"?o.num+" "+o.desc.replace(/[*\n]+/g," "):o.prod)),c=el("input"),x=el("button","","✕");
+  const r=el("div"),n=el("span","",(S.sel===i?"▶ ":"")+(S.mode==="rack"?o.num+" "+o.desc.replace(/[*\n]+/g," ")+" ×"+o.qty:o.prod)),c=el("input"),x=el("button","","✕");
   c.type="number";c.min=0;c.value=o.qty;c.title="Copies";
-  n.onclick=()=>{S.sel=i;fillForm(o);render()};c.onchange=()=>{o.qty=+c.value;render()};x.onclick=()=>{S[S.mode].splice(i,1);S.sel=null;render()};
+  n.onclick=()=>{S.sel=i;fillForm(o);render()};c.onchange=()=>{o.qty=+c.value;if(S.sel===i&&S.mode==="rack")$("qty").value=o.qty;render()};x.onclick=()=>{S[S.mode].splice(i,1);S.sel=null;render()};
   r.append(n,c,x);q.append(r);
  });
 }
@@ -214,7 +222,7 @@ for(const id of["fRack","fSafe"]){$(id).oninput=e=>{if(e.target.type!=="file")re
 $("dwg").onchange=async e=>{if(e.target.files[0]){drawing=await readURL(e.target.files[0]);render()}};
 $("noDwg").onclick=()=>{drawing="";$("dwg").value="";render()};
 $("add").onclick=()=>{const o=form();if(!filled(o))return;S[S.mode].push(o);S.sel=null;fillForm({});render()};
-$("upd").onclick=()=>{const o=form();if(S.sel==null||!filled(o))return;o.qty=S[S.mode][S.sel].qty;S[S.mode][S.sel]=o;render()};
+$("upd").onclick=()=>{const o=form();if(S.sel==null||!filled(o))return;if(S.mode==="safe")o.qty=S.safe[S.sel].qty;S[S.mode][S.sel]=o;render()};
 $("addPaste").onclick=()=>{
  for(const line of $("paste").value.split("\n")){const[num,...rest]=line.split("\t");if(num.trim())S.rack.push({num:num.trim(),desc:rest.join("\n").trim(),dwg:"",qty:1})}
  $("paste").value="";render()};

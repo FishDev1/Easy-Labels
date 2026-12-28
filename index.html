@@ -48,6 +48,13 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
 .safe.compact .sig{margin:0}
 .safe.compact p{margin:0 0 .15em}.safe.compact u{font-weight:700}
 .safe.compact .sup{font-size:.85em;padding-top:0}
+.safe.simple .top{display:block;font-size:1.6em;line-height:1.05}
+.safe.simple .mid{justify-content:center;gap:.1in;margin:.05in 0}
+.safe.simple .sig{margin-left:.1in}
+.safe.simple ul{columns:2;column-gap:.25in;margin:.04in 0;padding-left:1.1em;font-weight:700}
+.safe.simple li{break-inside:avoid;margin-bottom:.1em}
+.safe.simple .key{border-top:1.5px solid #000;padding-top:.03in;font-weight:700;text-align:center}
+.safe.simple .sup{font-size:.8em}
 .safe .stack{position:relative;flex:none}.safe .stack img{position:absolute}
 .safe .sig{font-weight:700;font-size:var(--sig);margin-left:.12in;line-height:1}
 .safe .body{white-space:pre-wrap;font-weight:700}
@@ -66,7 +73,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
 <section id="panel">
  <div class="tabs"><button id="tRack" class="on">Rack</button><button id="tSafe">Secondary safety</button></div>
  <label for="stock">Label size</label><select id="stock"></select>
- <div id="space"><label><input type="checkbox" id="compact"> Compact layout (save space)</label><label><input type="checkbox" id="codes"> Show H and P codes</label></div>
+ <div id="space"><label for="layout">Safety layout</label><select id="layout"><option value="simple">Simple: hazards only</option><option value="compact">Full text, compact</option><option value="full">Full text, spaced</option></select><label><input type="checkbox" id="codes"> Show H and P codes</label></div>
 
  <div id="prev"></div>
 
@@ -100,6 +107,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
   <label><input type="checkbox" id="stack"> Stack pictograms (4 make one large diamond)</label>
   <label>Hazard statements</label><textarea id="haz" rows="4"></textarea>
   <label>Precautionary statements</label><textarea id="prec" rows="7"></textarea>
+  <label for="key">Key precautions for Simple layout (optional)</label><input type="text" id="key" placeholder="Gloves, eye protection. No open flames.">
   <label>Supplier name, address, phone</label><input type="text" id="sup">
  </form>
 
@@ -135,7 +143,7 @@ const STOCK={
  "c5x25":{n:"Cut-out 5 × 2½ in, 4 per sheet",w:5,h:2.5,c:1,r:4,x:1.75,y:.3,px:5,py:2.63,cut:1}};
 const $=id=>document.getElementById(id), KEY="labelmaker.v1";
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
-let S={mode:"rack",stock:{rack:"5163",safe:"5164"},rack:[],safe:[],sel:null,start:1,compact:true,codes:false}, drawing="";
+let S={mode:"rack",stock:{rack:"5163",safe:"5164"},rack:[],safe:[],sel:null,start:1,layout:"simple",codes:false}, drawing="";
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const safeSrc=s=>typeof s==="string"&&s.startsWith("data:image/")?s:"";
 
@@ -143,13 +151,13 @@ for(const k in PICS){const l=el("label"),c=el("input");c.type="checkbox";c.value
 
 function form(){
  if(S.mode==="rack")return{num:$("num").value.trim(),desc:$("desc").value,dwg:drawing,dwgno:$("dwgno").value.trim(),angle:$("angle").value,deg:$("deg").value,punch:$("punch").value,note:$("note").value.trim(),qty:Math.max(1,Math.min(500,parseInt($("qty").value)||1))};
- return{prod:$("prod").value.trim(),brand:$("brand").value,sig:$("sig").value,haz:$("haz").value,prec:$("prec").value,sup:$("sup").value,stack:$("stack").checked,
+ return{prod:$("prod").value.trim(),brand:$("brand").value,sig:$("sig").value,haz:$("haz").value,prec:$("prec").value,sup:$("sup").value,key:$("key").value.trim(),stack:$("stack").checked,
   pics:[...document.querySelectorAll("#pics input:checked")].map(c=>c.value),qty:1};
 }
 const filled=o=>S.mode==="rack"?!!(o.num||o.desc):!!o.prod;
 function fillForm(o){
  if(S.mode==="rack"){$("num").value=o.num||"";$("desc").value=o.desc||"";drawing=o.dwg||"";$("dwg").value="";for(const k of["dwgno","angle","deg","punch","note"])$(k).value=o[k]||"";$("qty").value=o.qty||1}
- else{if(o.stack!==undefined)$("stack").checked=o.stack;for(const k of["prod","brand","sig","haz","prec","sup"])$(k).value=o[k]||"";document.querySelectorAll("#pics input").forEach(c=>c.checked=(o.pics||[]).includes(c.value))}
+ else{if(o.stack!==undefined)$("stack").checked=o.stack;for(const k of["prod","brand","sig","haz","prec","sup","key"])$(k).value=o[k]||"";document.querySelectorAll("#pics input").forEach(c=>c.checked=(o.pics||[]).includes(c.value))}
 }
 
 function rackLabel(o){
@@ -173,7 +181,11 @@ function flow(title,lines){
  return p;
 }
 function safeLabel(o){
- if(S.compact)return compactLabel(o);
+ if(S.layout==="simple")return simpleLabel(o);
+ if(S.layout==="compact")return compactLabel(o);
+ return fullLabel(o);
+}
+function fullLabel(o){
  const d=el("div","lab safe"+(S.stock.safe==="5126"?" big":"")),top=el("div","top"),mid=el("div","mid"),body=el("div","body");
  top.append(el("span","",o.prod||""),el("small","",o.brand||""));
  const imgs=(o.pics||[]).filter(k=>PICS[k]).map(k=>{const i=el("img");i.src=PICS[k].src;i.alt=PICS[k].n;return i});
@@ -195,12 +207,21 @@ function compactLabel(o){
  const d=el("div","lab safe compact"+(S.stock.safe==="5126"?" big":"")),top=el("div","top"),body=el("div","body"),side=el("div","side"),sup=String(o.sup||"");
  const brand=o.brand&&!sup.toLowerCase().includes(String(o.brand).toLowerCase())?o.brand:"";
  top.append(el("span","",o.prod||""),el("small","",brand));
- const full=S.compact;S.compact=false;const stacked=safeLabel({pics:o.pics,stack:true}).querySelector(".mid");S.compact=full;
+ const stacked=fullLabel({pics:o.pics,stack:true}).querySelector(".mid");
  stacked.querySelector(".sig").remove();side.append(...stacked.children,el("span","sig",o.sig||""));
  body.append(side);
  if(o.haz)body.append(flow("HAZARDS",tidy(o.haz)));
  if(o.prec)body.append(flow("PRECAUTIONS",tidy(o.prec)));
  d.append(top,body,el("div","sup",sup));return d;
+}
+
+// product, pictograms, signal word and hazards; everything else stays on the SDS
+function simpleLabel(o){
+ const d=el("div","lab safe simple"+(S.stock.safe==="5126"?" big":"")),mid=fullLabel({pics:o.pics,sig:o.sig,stack:true}).querySelector(".mid"),ul=el("ul");
+ for(const l of tidy(o.haz))ul.append(el("li","",l.replace(/\.$/,"")));
+ d.append(el("div","top",o.prod||""),mid,ul);
+ if(o.key)d.append(el("div","key",o.key));
+ d.append(el("div","sup","See the SDS for full hazard and precaution information."));return d;
 }
 
 // shrink text until it fits
@@ -213,7 +234,7 @@ function fitRack(d){
  return over()?0:s;
 }
 function fitSafe(d,st){
- let s=14;const set=()=>{d.style.fontSize=s+"pt";const c=d.classList.contains("compact");d.style.setProperty("--pic",Math.max(c?.28:.32,Math.min(st.h*(c?.18:.2),s*(c?.065:.07)))+"in");d.style.setProperty("--sig",Math.max(c?9:12,s*(c?1.9:3))+"pt")};
+ let s=d.classList.contains("simple")?20:14;const set=()=>{d.style.fontSize=s+"pt";const c=d.classList.contains("compact"),m=d.classList.contains("simple");d.style.setProperty("--pic",Math.max(c?.28:.32,Math.min(st.h*(c?.18:m?.17:.2),s*(c?.065:m?.08:.07)))+"in");d.style.setProperty("--sig",Math.max(c?9:12,s*(c?1.9:3))+"pt")};
  set();while((d.scrollHeight>d.clientHeight+1||d.scrollWidth>d.clientWidth+1)&&s>3){s-=.25;set()}
  return d.scrollHeight>d.clientHeight+1?0:s;
 }
@@ -223,7 +244,7 @@ function render(){
  $("tRack").classList.toggle("on",rack);$("tSafe").classList.toggle("on",!rack);
  $("fRack").classList.toggle("hide",!rack);$("fSafe").classList.toggle("hide",rack);$("bulk").classList.toggle("hide",!rack);
  $("stock").replaceChildren(...Object.keys(STOCK).filter(k=>!rack||!STOCK[k].cut).map(k=>new Option(STOCK[k].n,k)));
- $("stock").value=key;$("space").classList.toggle("hide",rack);$("compact").checked=S.compact;$("codes").checked=S.codes;
+ $("stock").value=key;$("space").classList.toggle("hide",rack);$("layout").value=S.layout;$("codes").checked=S.codes;
  const list=S[S.mode];
  let items=list.flatMap(o=>Array(Math.max(0,Math.min(500,o.qty|0))).fill(o));
  const draft=form();if(!items.length&&filled(draft))items=Array(draft.qty).fill(draft);
@@ -275,7 +296,8 @@ $("tRack").onclick=()=>mode("rack");$("tSafe").onclick=()=>mode("safe");
 $("stock").onchange=e=>{S.stock[S.mode]=e.target.value;render()};
 $("start").onchange=e=>{S.start=+e.target.value;render()};
 $("guides").onchange=render;
-for(const k of["compact","codes"])$(k).onchange=e=>{S[k]=e.target.checked;render()};
+$("codes").onchange=e=>{S.codes=e.target.checked;render()};
+$("layout").onchange=e=>{S.layout=e.target.value;render()};
 for(const id of["fRack","fSafe"]){$(id).oninput=e=>{if(e.target.type!=="file")render()};$(id).onsubmit=e=>e.preventDefault()}
 $("dwg").onchange=async e=>{if(e.target.files[0]){drawing=await readURL(e.target.files[0]);render()}};
 $("noDwg").onclick=()=>{drawing="";$("dwg").value="";render()};

@@ -3,7 +3,7 @@
 Make and print rack labels and secondary safety labels in the browser. Everything is in `index.html`.
 
 ## Use
-1. Pick **Rack** or **Secondary safety** and a label size (Avery 5163, 5164 or 5126).
+1. Pick **Rack** or **Secondary safety** and a label size (Avery sheets, cut-outs or DuraLabel Toro Max).
 2. Fill in the fields and add each label to the print list.
 3. Print at **100% / Actual size** with **Margins: None**.
 

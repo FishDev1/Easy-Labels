@@ -94,7 +94,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
   <aside class="note"><b>OSHA secondary labels, 29 CFR 1910.1200(f)(6)</b> need one of these:
    <ul>
     <li><b>Full text:</b> product identifier, signal word, hazard statements, pictograms and precautionary statements.</li>
-    <li><b>Simple</b> (hazards, selected precautions and first aid): product identifier and general hazard information (words, pictures or symbols), with specific hazard information available to employees through your HazCom program, such as the SDS.</li>
+    <li><b>Simple</b> (hazards, selected precautions, storage and first aid): product identifier and general hazard information (words, pictures or symbols), with specific hazard information available to employees through your HazCom program, such as the SDS.</li>
    </ul>
    Either way, labels must be legible, in English, and prominently displayed or readily available each shift. This is a summary, not legal advice. Check the SDS and your HazCom program.</aside>
   <details id="ai"><summary><b>Draft from an SDS with Copilot</b></summary>
@@ -226,15 +226,26 @@ function compactLabel(o){
 const AID=/^(if (swallowed|inhaled|in eyes|on skin)|in case of fire|do not induce)/i;
 const KEEP=/heat|flame|ignition|smok|tightly closed|breathe|ventilat|protective|protection/i;
 const DROP=/explosion|ground|read and understood|^store|^dispose/i;
+// storage = anything under a "Storage:" heading, plus "Store..." and "Keep cool" lines
+function storage(lines){
+ let under=false;const out=[];
+ for(const l of lines){
+  const head=l.match(/^(general|prevention|response|storage|disposal)\s*:\s*(.*)$/i),text=head?head[2]:l;
+  if(head)under=head[1].toLowerCase()==="storage";
+  if(text&&(under||/^(storage\b|store\b|keep cool)/i.test(text)))out.push(text);
+ }
+ return out;
+}
 function simpleLabel(o){
  const d=el("div","lab safe simple"+(S.stock.safe==="5126"?" big":"")),mid=fullLabel({pics:o.pics,sig:o.sig,stack:true}).querySelector(".mid");
  let lines=tidy(o.prec);
  if(lines.length===1)lines=lines[0].split(/(?<=\.)\s+/); // pasted as one paragraph
  const aid=lines.filter(l=>AID.test(l)),prev=o.key?[o.key]:lines.filter(l=>KEEP.test(l)&&!AID.test(l)&&!DROP.test(l)&&!l.endsWith(":"));
+ const precautions=[...new Set([...prev,...storage(lines)])];
  const dot=l=>/[.!?;]$/.test(l)?l:l+".";
  const block=(title,text)=>{const p=el("p");p.append(el("b","",title+" "),text);return p};
  d.append(el("div","top",o.prod||""),mid,el("p","haz",tidy(o.haz).map(dot).join(" ")));
- if(prev.length)d.append(block("Precautions:",prev.map(dot).join(" ")));
+ if(precautions.length)d.append(block("Precautions and storage:",precautions.map(dot).join(" ")));
  if(aid.length){const box=el("div","aid");box.append(el("b","","First aid and fire:"),...aid.map(l=>el("div","",dot(l))));d.append(box)}
  d.append(el("div","sup",[o.sup,"See the SDS for full hazard and precaution information."].filter(Boolean).join(" · ")));return d;
 }

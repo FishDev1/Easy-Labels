@@ -9,6 +9,9 @@ Make and print rack labels and secondary safety labels in the browser. Everythin
 
 Your print list stays in your browser. Use **Save to file** to back it up or move it to another computer.
 
+## Draft from an SDS
+On the safety tab, open **Draft from an SDS with Copilot** and follow the three steps. The SDS is attached in Copilot, not uploaded to this site. Treat the result as a draft.
+
 Check safety label wording and pictograms against the Safety Data Sheet (SDS).
 
 ## Publish with GitHub Pages

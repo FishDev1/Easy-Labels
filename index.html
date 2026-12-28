@@ -23,6 +23,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
 #queue input{width:58px}#queue button{margin:0}
 .pics{display:grid;grid-template-columns:1fr 1fr;gap:2px}.pics label{font-weight:400;margin:0;display:flex;gap:6px;align-items:center}
 .pics img{width:28px;height:28px}
+#aiMsg{white-space:pre-line;font-weight:600;color:#b45309}#ai{border:1px solid #bbb;border-radius:6px;padding:8px;margin-top:8px}
 #warn{color:#b45309;font-weight:600;white-space:pre-line;margin-bottom:6px}
 .wrap{margin-bottom:12px;overflow:hidden}
 .sheet{position:relative;width:8.5in;height:11in;background:#fff;box-shadow:0 1px 6px #0003;transform-origin:top left;color:#000;font-family:"Myriad Pro","Source Sans 3",Arial,sans-serif;line-height:1.15}
@@ -75,6 +76,15 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
  </form>
 
  <form id="fSafe" class="hide">
+  <details id="ai"><summary><b>Draft from an SDS with Copilot</b></summary>
+   <p><b>1.</b> <button type="button" id="copyPrompt">Copy prompt</button></p>
+   <textarea id="promptBox" rows="4" readonly class="hide"></textarea>
+   <p><b>2.</b> <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Open Copilot</a>, attach the SDS, paste the prompt and send.</p>
+   <p><b>3.</b> Copy Copilot's whole reply and paste it here.</p>
+   <textarea id="reply" rows="5"></textarea>
+   <button type="button" id="fillAI">Fill in the label</button>
+   <p id="aiMsg" role="status"></p>
+  </details>
   <label>Product name</label><input type="text" id="prod">
   <label>Brand (optional)</label><input type="text" id="brand">
   <label>Signal word</label><select id="sig"><option></option><option>Danger</option><option>Warning</option></select>
@@ -249,5 +259,31 @@ $("load").onchange=async e=>{
 $("clear").onclick=()=>{if(confirm("Clear this print list?")){S[S.mode]=[];S.sel=null;render()}};
 $("print").onclick=()=>window.print();
 addEventListener("resize",render);
+
+const PROMPT=`Read the attached Safety Data Sheet (SDS) and draft a secondary container label.
+Use only what the SDS says, mainly Section 1 (identification) and Section 2 (hazards). Copy hazard and precautionary statements word for word and include all of them. Do not add, shorten, reword or guess anything. If something is not in the SDS, use an empty value and name it in "notes".
+For pictograms, list only those Section 2 shows or names, using these words: ${Object.values(PICS).map(p=>p.n).join(", ")}. If they are images you cannot read, leave the list empty and say so in "notes".
+Reply with only this JSON in one code block:
+{"product":"","brand":"","signal":"Danger or Warning or empty","pictograms":[],"hazard":["one statement per item"],"precautionary":["one statement per item, with headings such as Prevention: or Response: as their own items"],"supplier":"name, address, phone","notes":""}`;
+$("copyPrompt").onclick=async()=>{
+ try{await navigator.clipboard.writeText(PROMPT);$("aiMsg").textContent="Prompt copied."}
+ catch(e){const b=$("promptBox");b.value=PROMPT;b.classList.remove("hide");b.select();$("aiMsg").textContent="Select the text in the box and copy it."}
+};
+function readReply(text){
+ const s=text.slice(text.indexOf("{"),text.lastIndexOf("}")+1);
+ try{return JSON.parse(s)}catch(e){return JSON.parse(s.replace(/[\u201c\u201d]/g,'"'))}
+}
+$("fillAI").onclick=()=>{
+ let j;try{j=readReply($("reply").value);if(!j||typeof j!=="object")throw 0}catch(e){$("aiMsg").textContent="Couldn't read that reply. Copy the whole code block, or ask Copilot to send only the JSON.";return}
+ const str=v=>Array.isArray(v)?v.map(String).join("\n"):String(v??"");
+ const norm=v=>String(v).toLowerCase().replace(/[^a-z]/g,""),pics=[],unknown=[];
+ for(const n of [].concat(j.pictograms||[])){const k=Object.keys(PICS).find(k=>norm(PICS[k].n)===norm(n));k?pics.push(k):unknown.push(n)}
+ const sig=["Danger","Warning"].find(w=>norm(w)===norm(j.signal||""))||"";
+ S.sel=null;
+ fillForm({prod:str(j.product),brand:str(j.brand),sig,pics,haz:str(j.hazard),prec:str(j.precautionary),sup:str(j.supplier)});
+ const miss=[["product name",j.product],["signal word",sig],["pictograms",pics.length],["hazard statements",str(j.hazard)],["precautionary statements",str(j.precautionary)],["supplier",str(j.supplier)]].filter(x=>!x[1]).map(x=>x[0]);
+ $("aiMsg").textContent=["DRAFT: check every field against the SDS before printing.",miss.length?"Left blank: "+miss.join(", ")+".":"",unknown.length?"Unrecognized pictograms: "+unknown.join(", ")+".":"",j.notes?"Copilot notes: "+str(j.notes):""].filter(Boolean).join("\n");
+ $("reply").value="";render();
+};
 document.fonts.ready.then(render);
 </script></body></html>

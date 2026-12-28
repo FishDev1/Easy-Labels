@@ -49,13 +49,12 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
 .safe.compact .sig{margin:0}
 .safe.compact p{margin:0 0 .15em}.safe.compact u{font-weight:700}
 .safe.compact .sup{font-size:.85em;padding-top:0}
-.safe.simple .top{display:block;font-size:1.6em;line-height:1.05}
+.safe.simple .top{display:block;font-size:1.5em;line-height:1.05}
 .safe.simple .mid{justify-content:center;gap:.1in;margin:.05in 0}
 .safe.simple .sig{margin-left:.1in}
-.safe.simple ul{columns:2;column-gap:.25in;margin:.04in 0;padding-left:1.1em;font-weight:700}
-.safe.simple li{break-inside:avoid;margin-bottom:.1em}
-.safe.simple .key{border-top:1.5px solid #000;padding-top:.03in;font-weight:700;text-align:center}
-.safe.simple .sup{font-size:.8em}
+.safe.simple p{margin:.02in 0 .04in}.safe.simple .haz{font-weight:700;font-size:1.1em}
+.safe.simple .aid{border-top:1.5px solid #000;padding-top:.02in}
+.safe.simple .sup{font-size:.75em}
 .safe .stack{position:relative;flex:none}.safe .stack img{position:absolute}
 .safe .sig{font-weight:700;font-size:var(--sig);margin-left:.12in;line-height:1}
 .safe .body{white-space:pre-wrap;font-weight:700}
@@ -74,7 +73,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
 <section id="panel">
  <div class="tabs"><button id="tRack" class="on">Rack</button><button id="tSafe">Secondary safety</button></div>
  <label for="stock">Label size</label><select id="stock"></select>
- <div id="space"><label for="layout">Safety layout</label><select id="layout"><option value="simple">Simple: hazards only</option><option value="compact">Full text, compact</option><option value="full">Full text, spaced</option></select><label><input type="checkbox" id="codes"> Show H and P codes</label></div>
+ <div id="space"><label for="layout">Safety layout</label><select id="layout"><option value="simple">Simple: hazards, key precautions, first aid</option><option value="compact">Full text, compact</option><option value="full">Full text, spaced</option></select><label><input type="checkbox" id="codes"> Show H and P codes</label></div>
 
  <div id="prev"></div>
 
@@ -95,7 +94,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
   <aside class="note"><b>OSHA secondary labels, 29 CFR 1910.1200(f)(6)</b> need one of these:
    <ul>
     <li><b>Full text:</b> product identifier, signal word, hazard statements, pictograms and precautionary statements.</li>
-    <li><b>Simple:</b> product identifier and general hazard information (words, pictures or symbols), with specific hazard information available to employees through your HazCom program, such as the SDS.</li>
+    <li><b>Simple</b> (hazards, selected precautions and first aid): product identifier and general hazard information (words, pictures or symbols), with specific hazard information available to employees through your HazCom program, such as the SDS.</li>
    </ul>
    Either way, labels must be legible, in English, and prominently displayed or readily available each shift. This is a summary, not legal advice. Check the SDS and your HazCom program.</aside>
   <details id="ai"><summary><b>Draft from an SDS with Copilot</b></summary>
@@ -114,7 +113,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
   <label><input type="checkbox" id="stack"> Stack pictograms (4 make one large diamond)</label>
   <label>Hazard statements</label><textarea id="haz" rows="4"></textarea>
   <label>Precautionary statements</label><textarea id="prec" rows="7"></textarea>
-  <label for="key">Key precautions for Simple layout (optional)</label><input type="text" id="key" placeholder="Gloves, eye protection. No open flames.">
+  <label for="key">Your own precautions for Simple layout (optional, replaces the picked ones)</label><input type="text" id="key" placeholder="Gloves, eye protection. No open flames.">
   <label>Supplier name, address, phone</label><input type="text" id="sup">
  </form>
 
@@ -222,13 +221,22 @@ function compactLabel(o){
  d.append(top,body,el("div","sup",sup));return d;
 }
 
-// product, pictograms, signal word and hazards; everything else stays on the SDS
+// like a typical shop label: hazards, key precautions, first aid and supplier.
+// Statements are picked from the entered text and never reworded.
+const AID=/^(if (swallowed|inhaled|in eyes|on skin)|in case of fire|do not induce)/i;
+const KEEP=/heat|flame|ignition|smok|tightly closed|breathe|ventilat|protective|protection/i;
+const DROP=/explosion|ground|read and understood|^store|^dispose/i;
 function simpleLabel(o){
- const d=el("div","lab safe simple"+(S.stock.safe==="5126"?" big":"")),mid=fullLabel({pics:o.pics,sig:o.sig,stack:true}).querySelector(".mid"),ul=el("ul");
- for(const l of tidy(o.haz))ul.append(el("li","",l.replace(/\.$/,"")));
- d.append(el("div","top",o.prod||""),mid,ul);
- if(o.key)d.append(el("div","key",o.key));
- d.append(el("div","sup","See the SDS for full hazard and precaution information."));return d;
+ const d=el("div","lab safe simple"+(S.stock.safe==="5126"?" big":"")),mid=fullLabel({pics:o.pics,sig:o.sig,stack:true}).querySelector(".mid");
+ let lines=tidy(o.prec);
+ if(lines.length===1)lines=lines[0].split(/(?<=\.)\s+/); // pasted as one paragraph
+ const aid=lines.filter(l=>AID.test(l)),prev=o.key?[o.key]:lines.filter(l=>KEEP.test(l)&&!AID.test(l)&&!DROP.test(l)&&!l.endsWith(":"));
+ const dot=l=>/[.!?;]$/.test(l)?l:l+".";
+ const block=(title,text)=>{const p=el("p");p.append(el("b","",title+" "),text);return p};
+ d.append(el("div","top",o.prod||""),mid,el("p","haz",tidy(o.haz).map(dot).join(" ")));
+ if(prev.length)d.append(block("Precautions:",prev.map(dot).join(" ")));
+ if(aid.length){const box=el("div","aid");box.append(el("b","","First aid and fire:"),...aid.map(l=>el("div","",dot(l))));d.append(box)}
+ d.append(el("div","sup",[o.sup,"See the SDS for full hazard and precaution information."].filter(Boolean).join(" · ")));return d;
 }
 
 // shrink text until it fits
@@ -241,7 +249,7 @@ function fitRack(d){
  return over()?0:s;
 }
 function fitSafe(d,st){
- let s=d.classList.contains("simple")?20:14;const set=()=>{d.style.fontSize=s+"pt";const c=d.classList.contains("compact"),m=d.classList.contains("simple");d.style.setProperty("--pic",Math.max(c?.28:.32,Math.min(st.h*(c?.18:m?.17:.2),s*(c?.065:m?.08:.07)))+"in");d.style.setProperty("--sig",Math.max(c?9:12,s*(c?1.9:3))+"pt")};
+ let s=d.classList.contains("simple")?20:14;const set=()=>{d.style.fontSize=s+"pt";const c=d.classList.contains("compact"),m=d.classList.contains("simple");d.style.setProperty("--pic",Math.max(c?.28:.32,Math.min(st.h*(c?.18:m?.15:.2),s*(c?.065:m?.07:.07)))+"in");d.style.setProperty("--sig",Math.max(c?9:12,s*(c?1.9:m?2.4:3))+"pt")};
  set();while((d.scrollHeight>d.clientHeight+1||d.scrollWidth>d.clientWidth+1)&&s>3){s-=.25;set()}
  return d.scrollHeight>d.clientHeight+1?0:s;
 }

@@ -33,6 +33,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
 .rack .dwg img{max-width:100%;max-height:100%}
 .rack .desc{position:absolute;top:.92in;bottom:.08in;right:.08in;left:1.2in;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
 .rack .nodwg .desc{left:.08in}
+.rack .desc .dwgno{font-size:.8em;margin-top:.02in}
 .rack .desc .proc{font-weight:700;text-transform:uppercase;border-top:1.5px solid #000;margin-top:.03in;padding-top:.02in}
 .safe{display:flex;flex-direction:column;padding:.08in .12in;font-family:Arial,sans-serif;line-height:1.1}
 .safe .top{display:flex;justify-content:space-between;gap:.1in;font-weight:700;font-size:1.5em;text-transform:uppercase}
@@ -62,6 +63,7 @@ button{background:#fff;cursor:pointer;margin:8px 4px 0 0}button.go{background:#2
  <form id="fRack">
   <label>Part number</label><input type="text" id="num">
   <label>Description (start a line with * for bold)</label><textarea id="desc" rows="4"></textarea>
+  <label for="dwgno">DWG number (optional)</label><input type="text" id="dwgno">
   <label for="angle">Angle cut</label><select id="angle"><option value="">No</option><option>Yes</option><option>One end</option><option>Both ends</option></select>
   <label for="deg">Angle (degrees)</label><input type="number" id="deg" min="0" max="180" step="any" placeholder="45">
   <label for="punch">Punched</label><select id="punch"><option value="">No</option><option>Yes</option><option>One end</option><option>Both ends</option></select>
@@ -118,13 +120,13 @@ for(const k in STOCK)$("stock").add(new Option(STOCK[k].n,k));
 for(const k in PICS){const l=el("label"),c=el("input");c.type="checkbox";c.value=k;const i=el("img");i.src=PICS[k].src;i.alt="";l.append(c,i,PICS[k].n);$("pics").append(l)}
 
 function form(){
- if(S.mode==="rack")return{num:$("num").value.trim(),desc:$("desc").value,dwg:drawing,angle:$("angle").value,deg:$("deg").value,punch:$("punch").value,note:$("note").value.trim(),qty:Math.max(1,Math.min(500,parseInt($("qty").value)||1))};
+ if(S.mode==="rack")return{num:$("num").value.trim(),desc:$("desc").value,dwg:drawing,dwgno:$("dwgno").value.trim(),angle:$("angle").value,deg:$("deg").value,punch:$("punch").value,note:$("note").value.trim(),qty:Math.max(1,Math.min(500,parseInt($("qty").value)||1))};
  return{prod:$("prod").value.trim(),brand:$("brand").value,sig:$("sig").value,haz:$("haz").value,prec:$("prec").value,sup:$("sup").value,
   pics:[...document.querySelectorAll("#pics input:checked")].map(c=>c.value),qty:1};
 }
 const filled=o=>S.mode==="rack"?!!(o.num||o.desc):!!o.prod;
 function fillForm(o){
- if(S.mode==="rack"){$("num").value=o.num||"";$("desc").value=o.desc||"";drawing=o.dwg||"";$("dwg").value="";for(const k of["angle","deg","punch","note"])$(k).value=o[k]||"";$("qty").value=o.qty||1}
+ if(S.mode==="rack"){$("num").value=o.num||"";$("desc").value=o.desc||"";drawing=o.dwg||"";$("dwg").value="";for(const k of["dwgno","angle","deg","punch","note"])$(k).value=o[k]||"";$("qty").value=o.qty||1}
  else{for(const k of["prod","brand","sig","haz","prec","sup"])$(k).value=o[k]||"";document.querySelectorAll("#pics input").forEach(c=>c.checked=(o.pics||[]).includes(c.value))}
 }
 
@@ -137,6 +139,7 @@ function rackLabel(o){
  const op=(n,v)=>v?n+(v==="Yes"?"":": "+v):"";
  const info=[op("Angle cut"+(o.deg?" "+o.deg+"°":""),o.angle||(o.deg?"Yes":"")),op("Punched",o.punch),o.note||""].filter(Boolean).join(" · ");
  if(info)t.append(el("div","proc",info));
+ if(o.dwgno)t.append(el("div","dwgno","DWG: "+o.dwgno));
  box.append(t);d.append(box);return d;
 }
 function safeLabel(o){
